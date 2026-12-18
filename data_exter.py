@@ -261,3 +261,60 @@ def organizar_dados(seq: str, base: Path | None, cfg: dict[str, Any]) -> None:
         print(f"✔ {pasta.name} → {nome_excel}")
 
     print("\n✅ Finalizado!")
+
+
+# -------------------------------------------------------------------- #
+# VERSÃO SÓ FOTOS (main_fotos.py)                                      #
+# -------------------------------------------------------------------- #
+# Nas pastas de placa ficam só as fotos de PCR e de rack (baixadas do
+# KoboToolbox) e o Primer R: sem planilha de metadados nem etiqueta de
+# coleta, e por isso sem Locality, blocos ou siglas.
+
+
+def etapas_organizacao_fotos(cfg: dict[str, Any]) -> list[Callable[[], None]]:
+    """Única pergunta da organização na versão só fotos: o Primer R."""
+
+    def primer_r() -> None:
+        print(f"\nPrimer R padrão: {PRIMER_R_PADRAO}")
+        cfg["primer_r"] = pedir_arquivo("Caminho do Primer R (ENTER usa o padrão): ", cfg.get("primer_r", PRIMER_R_PADRAO))
+
+    return [primer_r]
+
+
+def resumo_organizacao_fotos(cfg: dict[str, Any]) -> list[str]:
+    """Linhas do resumo da organização na versão só fotos."""
+    return [f"Primer R:   {cfg['primer_r']}"]
+
+
+def distribuir_primer_r(seq: str, base: Path | None, cfg: dict[str, Any]) -> None:
+    """Copia o Primer R para cada pasta de placa em base/seq/Dados_imagens
+    (respeitando o intervalo de placas da corrida), ao lado das fotos de
+    PCR e de rack."""
+    if base is None:
+        base = CAMINHO_PADRAO
+
+    BASE = base / seq / "Dados_imagens"
+
+    if not BASE.exists():
+        print(f"❌ Pasta não encontrada: {BASE}")
+        return
+
+    print(f"\n📂 Pasta encontrada: {BASE}")
+
+    primer_r = cfg["primer_r"]
+    intervalo = cfg["intervalo"]
+
+    print("\n🚀 Processando...\n")
+
+    for pasta in sorted(BASE.iterdir()):
+        if not pasta.is_dir():
+            continue
+
+        num = extrair_numero(pasta.name)
+        if num is None or (intervalo and num not in intervalo):
+            continue
+
+        shutil.copy2(primer_r, pasta / primer_r.name)
+        print(f"✔ {pasta.name} → {primer_r.name}")
+
+    print("\n✅ Finalizado!")

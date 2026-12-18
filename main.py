@@ -4,7 +4,7 @@ import sys
 import traceback
 import getpass
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from export_forms_media import form_pcr, form_eletroforese, form_rack, resolver_asset_uids
 from utils import (
@@ -66,7 +66,10 @@ def pedir_caminho_base(atual: Path | None = None) -> Path:
 # -------------------------------------------------------------------- #
 
 
-def configurar_corrida() -> dict[str, Any]:
+def configurar_corrida(
+    etapas_org: Callable[[dict[str, Any]], list[Callable[[], None]]] = etapas_organizacao,
+    resumo_org: Callable[[dict[str, Any]], list[str]] = resumo_organizacao,
+) -> dict[str, Any]:
     """Faz todas as perguntas da corrida de uma vez, antes de qualquer
     download, para que o resto do processo rode sem precisar de ninguém
     no computador. Em qualquer pergunta, COMANDO_VOLTAR volta à anterior.
@@ -115,7 +118,7 @@ def configurar_corrida() -> dict[str, Any]:
         print(f"Salvar em:  {cfg['base'] / cfg['seq']}")
         print(f"Usuário:    {cfg['username']}")
         print(f"Placas:     {cfg['intervalo_texto'] or 'todas'}")
-        for linha in resumo_organizacao(cfg):
+        for linha in resumo_org(cfg):
             print(linha)
         print("=" * 60)
 
@@ -128,7 +131,7 @@ def configurar_corrida() -> dict[str, Any]:
             print("Opção inválida.")
 
     print(f"Dica: digite {COMANDO_VOLTAR} em qualquer pergunta para voltar à anterior.")
-    executar_etapas([base, seq, usuario, senha, intervalo, *etapas_organizacao(cfg), confirmar])
+    executar_etapas([base, seq, usuario, senha, intervalo, *etapas_org(cfg), confirmar])
     return cfg
 
 
@@ -137,16 +140,22 @@ def configurar_corrida() -> dict[str, Any]:
 # -------------------------------------------------------------------- #
 
 
-def main() -> None:
+def main(
+    titulo: str = "--- DATA BIODOSSEL ---",
+    etapas_org: Callable[[dict[str, Any]], list[Callable[[], None]]] = etapas_organizacao,
+    resumo_org: Callable[[dict[str, Any]], list[str]] = resumo_organizacao,
+    organizar: Callable[[str, Path, dict[str, Any]], None] = organizar_dados,
+) -> None:
     """Executa o pipeline completo: primeiro todas as perguntas, depois,
     sem mais interação, o download dos formulários do KoboToolbox, a
-    organização dos arquivos externos e o relatório final."""
+    organização dos arquivos externos e o relatório final. As funções da
+    organização podem ser trocadas (ver main_fotos.py)."""
     try:
-        print("--- DATA BIODOSSEL ---\n")
+        print(f"{titulo}\n")
 
         # ---- ETAPA 1: CONFIGURAÇÃO (ÚNICA PARTE INTERATIVA) ---- #
         try:
-            cfg = configurar_corrida()
+            cfg = configurar_corrida(etapas_org, resumo_org)
         except Cancelado:
             print("\n❌ Corrida cancelada.")
             return
@@ -186,7 +195,7 @@ def main() -> None:
         print("\n[2/3] Distribuindo arquivos externos...")
 
         try:
-            organizar_dados(seq, base, cfg)
+            organizar(seq, base, cfg)
         except Exception as e:
             print(f"\n❌ Erro na organização: {e}")
             traceback.print_exc()

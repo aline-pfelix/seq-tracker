@@ -2,6 +2,15 @@
 
 Ferramenta de linha de comando para automatizar o fluxo de dados do projeto Biodossel: baixa os formulários do KoboToolbox (PCR, eletroforese e rack de espécimes), organiza as imagens e arquivos externos por placa, e gera um relatório final consolidado em Excel.
 
+O projeto tem duas versões, que usam o mesmo código e o mesmo número de versão:
+
+| Versão | Como rodar | Executável | O que fica nas pastas de placa |
+|---|---|---|---|
+| **SeqTracker** (principal) | `python main.py` | `SeqTracker_v<versão>.exe` | fotos de PCR e de rack, Primer R, etiqueta de coleta e planilha de metadados |
+| **SeqTracker Fotos** (paralela) | `python main_fotos.py` | `SeqTracker_Fotos_v<versão>.exe` | só as fotos de PCR e de rack e o Primer R |
+
+A versão paralela não substitui a principal. Ver [Versão paralela: SeqTracker Fotos](#versão-paralela-seqtracker-fotos).
+
 ## Funcionalidades
 
 - **Download dos formulários** (`export_forms_media.py`, módulo confidencial — ver [Módulo confidencial](#módulo-confidencial)): baixa os formulários de PCR, eletroforese e rack diretamente da API do KoboToolbox, incluindo as imagens anexadas, e organiza tudo em pastas por placa.
@@ -27,7 +36,7 @@ pip install -r requirements.txt
 
 `export_forms_media.example.py` documenta a interface que `main.py` espera (`resolver_asset_uids`, `form_pcr`, `form_eletroforese`, `form_rack`). Para rodar o projeto a partir do código-fonte, copie esse arquivo para `export_forms_media.py` e implemente cada função com a integração real do seu projeto no KoboToolbox.
 
-## Uso
+## Uso (versão principal)
 
 ```bash
 python main.py
@@ -46,9 +55,25 @@ Todas as perguntas são feitas no início, antes de qualquer download:
 
 Em qualquer pergunta, digitar `<` volta para a anterior, mantendo as respostas já dadas (ENTER confirma o valor entre colchetes). Caminhos podem ser colados com ou sem aspas. No fim aparece um resumo para conferência; depois de confirmado, o download dos formulários, a organização dos arquivos e o relatório final rodam sem precisar de mais nenhuma interação.
 
+## Versão paralela: SeqTracker Fotos
+
+O SeqTracker Fotos é uma versão paralela à principal. As duas convivem no mesmo repositório, usam o mesmo código e saem com o mesmo número de versão. Use a versão Fotos quando a corrida precisar só das imagens, sem os dados de coleta.
+
+```bash
+python main_fotos.py
+```
+
+O download dos formulários e o relatório final são os mesmos da versão principal. A diferença está nas pastas de placa, onde ficam só a foto de PCR, a foto de rack e o Primer R: a versão Fotos não gera a planilha de metadados nem copia a etiqueta de coleta. Por isso ela pula as perguntas 5, 7 e 8 (Locality, blocos e siglas), e o Primer R vai para todas as placas do intervalo informado.
+
+Para gerar o executável (`SeqTracker_Fotos_v<versão>.exe`):
+
+```bash
+pyinstaller SeqTracker_Fotos.spec
+```
+
 ## Caches locais
 
-Para não pedir os mesmos dados repetidamente, o script salva localmente (na mesma pasta do `.exe`, ou do `main.py` quando rodado pelo código-fonte):
+Para não pedir os mesmos dados repetidamente, o script salva localmente (na mesma pasta do `.exe`, ou do `main.py`/`main_fotos.py` quando rodado pelo código-fonte; as duas versões compartilham esses arquivos):
 
 - `kobo_uid_cache.json` — o UID de cada formulário do KoboToolbox, descoberto na primeira execução.
 - `localidade_cache.json` — a última Locality informada na organização dos dados; nas execuções seguintes, só pede confirmação (ENTER mantém o valor salvo) em vez de redigitar a string inteira.
